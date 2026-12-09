@@ -77,6 +77,20 @@ code{display:block;padding:10px;background:var(--bg);border-radius:10px;user-sel
 #pcv{display:block;margin:6px 0}
 #toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(60px + env(safe-area-inset-top));max-width:min(92vw,520px);background:var(--pri);color:#fff;padding:12px 16px;border-radius:14px;z-index:8;box-shadow:0 4px 16px #0006;font-size:17px}
 .sb input:not([type=checkbox]){font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px}
+#proj header button{padding:8px 10px}
+#dgrab{display:flex;justify-content:center;align-items:center;width:100%;height:22px;margin:-8px 0 2px;padding:0;border:0;background:transparent;color:var(--mut);font-size:16px;line-height:1;border-radius:0}
+#dhide{display:none;width:44px;height:44px;padding:0}
+body.dock-mini #chips,body.dock-mini #cn{display:none}
+body.dock-mini #dbtns{display:none!important}
+body.dock-mini #minus{width:52px;height:48px;font-size:24px}
+body.dock-mini #plus{width:auto;flex:1;height:48px;font-size:28px;border-radius:14px}
+body.dock-mini #val{font-size:30px}
+body.dock-mini #ctr .mid{flex:0 0 76px}
+body.dock-mini #dhide{display:block}
+body.dock-pill #dock{display:none}
+#pill{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:6;min-width:64px;height:64px;padding:0 14px;border-radius:32px;background:var(--pri);color:#fff;border:0;font-size:24px;font-weight:800;box-shadow:0 3px 12px #0007;display:none}
+body.dock-pill #pill{display:block}
+body.notools #tools{display:none}
 </style></head><body>
 
 <header id="hl"><h1>🧶 Stitch Tally</h1><span id="sy"></span>
@@ -86,7 +100,7 @@ code{display:block;padding:10px;background:var(--bg);border-radius:10px;user-sel
 
 <div id="proj" class="hide">
 <header><button id="back">←</button><h1 id="pt"></h1>
-<button id="pm">–</button><span id="pg" style="font-size:13px;color:var(--mut)"></span><button id="pp">+</button><button id="bk2" title="Sync & backup">⋯</button></header>
+<button id="pm">–</button><span id="pg" style="font-size:13px;color:var(--mut)"></span><button id="pp">+</button><button id="fx" title="Focus: hide the toolbar and counter">⛶</button><button id="bk2" title="Sync & backup">⋯</button></header>
 <div id="tools">
 <button id="u1" title="Undo (Ctrl+Z)">↶</button><button id="u2" title="Redo (Ctrl+Shift+Z)">↷</button><button data-t="move" class="on" title="Scroll / move">✋</button><button data-t="hl" title="Highlight an area (drag)">🖍</button><button data-t="pin" title="Drop a note (tap)">📍</button><button data-t="crop" title="Pin a region (key, chart) above the counter">✂ Pin</button>
 <button id="fit" title="Fit page / fit width"></button><button id="cc" title="Color"></button>
@@ -96,11 +110,12 @@ code{display:block;padding:10px;background:var(--bg);border-radius:10px;user-sel
 <div id="pins" class="hide"><div class="rh"><div id="pchips" style="display:flex;gap:6px;overflow:auto;flex:1"></div><span><button id="pgo" title="Go to its page">↗</button> <button id="pren" title="Rename">✎</button> <button id="pdel" title="Remove">🗑</button> <button id="pcol">▾</button></span></div><div id="pbody"><canvas id="pcv"></canvas></div></div>
 <div id="notes" class="hide"><textarea id="nt" placeholder="Project notes: needle size, mods, reminders…"></textarea>
 <small id="tm"></small></div>
-<div id="dock"><div id="chips"></div>
-<div id="ctr"><button id="minus" title="Shift-click or hold: −10">−</button><div class="mid"><input id="val" inputmode="numeric" value="0" aria-label="Count" title="Tap to type a count"><div id="cn"></div></div><button id="plus" class="p" title="Shift-click or hold: +10">+</button></div>
-<div style="display:flex;gap:6px;margin-top:8px;justify-content:space-between">
+<div id="dock"><button id="dgrab" title="Collapse / expand the counter">▾</button><div id="chips"></div>
+<div id="ctr"><button id="minus" title="Shift-click or hold: −10">−</button><div class="mid"><input id="val" inputmode="numeric" value="0" aria-label="Count" title="Tap to type a count"><div id="cn"></div></div><button id="plus" class="p" title="Shift-click or hold: +10">+</button><button id="dhide" title="Hide the counter (a small count bubble stays)">⤓</button></div>
+<div id="dbtns" style="display:flex;gap:6px;margin-top:8px;justify-content:space-between">
 <button id="undo">↶ Undo</button><button id="zm">🔍−</button><button id="zp">🔍+</button><button id="nb">📝</button><button id="cfg">⚙</button></div></div>
 </div>
+<button id="pill" title="Show the counter">0</button>
 <div id="toast" class="hide"></div>
 <div id="sheet" class="hide"><div class="sb"></div></div>
 
@@ -115,6 +130,9 @@ const getAll=()=>tx('readonly',s=>s.getAll()),getOne=id=>tx('readonly',s=>s.get(
 let cont=localStorage.st_cont==='1',obs=null,sr=0,pinSel=0,pinKey='',pinOpen=true,ptask=null,ptok=0,toastT;
 let RT=[],rtDone=false,rtPick=0,rtV=-1,showRT=localStorage.st_rt!=='0',redo=[],CAT=null;
 let fit=localStorage.st_fit||(innerWidth>innerHeight?'page':'width'),wt,rtok=0;
+const zget=id=>{try{return+(JSON.parse(localStorage.st_zoom||'{}')[id])||1}catch{return 1}};
+const zset=()=>{try{const m=JSON.parse(localStorage.st_zoom||'{}');m[P.id]=zoom;localStorage.st_zoom=JSON.stringify(m)}catch{}};
+let dockS=localStorage.st_dock||'full',noTools=localStorage.st_notools==='1',savedDock=null;
 let P=null,pdf=null,page=1,zoom=1,ci=0,hist=[],task=null,saveT=null,wl=null,tool='move',col=COLS[0],W=1,H=1,syncT=null,syncing=false,dirty=false,lw=0,rt;
 const buzz=n=>navigator.vibrate&&navigator.vibrate(n),uid=()=>crypto.randomUUID().slice(0,8);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -150,7 +168,7 @@ $('#f').onchange=async e=>{
 
 // ---------- project open/close ----------
 async function openProject(p){
- P=p;P.guides||=[];P.anns||=[];P.crops||=[];pinSel=0;pinKey='';page=p.page||1;zoom=p.zoom||1;ci=0;hist=[];redo=[];setTool('move');fitLbl();scLbl();
+ P=p;P.guides||=[];P.anns||=[];P.crops||=[];pinSel=0;pinKey='';page=p.page||1;zoom=zget(p.id);ci=0;hist=[];redo=[];setTool('move');fitLbl();scLbl();
  $('#hl').classList.add('hide');$('#lib').classList.add('hide');$('#proj').classList.remove('hide');
  $('#pt').textContent=p.name;$('#nt').value=p.notes||'';
  try{pdf=await pdfjsLib.getDocument({data:await p.pdf.arrayBuffer()}).promise}catch(e){alert('Could not open that PDF.');return closeProject()}
@@ -200,11 +218,11 @@ function trackPage(){if(!cont||!P||!pdf)return;const wr=$('#pdfwrap').getBoundin
 const scLbl=()=>{$('#sc').textContent=cont?'☰ Scroll ✓':'☰ Scroll'};
 $('#sc').onclick=()=>{cont=!cont;localStorage.st_cont=cont?'1':'0';scLbl();if(pdf)render()};
 const fitLbl=()=>{$('#fit').textContent=fit==='page'?'⤢ Page':'↔ Width'};
-$('#fit').onclick=()=>{fit=fit==='page'?'width':'page';localStorage.st_fit=fit;zoom=1;P.zoom=1;save();fitLbl();render();$('#pdfwrap').scrollTo(0,0)};
+$('#fit').onclick=()=>{fit=fit==='page'?'width':'page';localStorage.st_fit=fit;zoom=1;zset();fitLbl();render();$('#pdfwrap').scrollTo(0,0)};
 const go=n=>{if(n<1||n>pdf.numPages)return;page=n;P.page=n;rtPick=0;save();if(cont){scrollToBox(n);$('#pg').textContent=n+'/'+pdf.numPages}else{render();$('#pdfwrap').scrollTop=0}rowText()};
 $('#pm').onclick=()=>go(page-1);$('#pp').onclick=()=>go(page+1);
-$('#zm').onclick=()=>{zoom=Math.max(.3,zoom-.25);P.zoom=zoom;save();render()};
-$('#zp').onclick=()=>{zoom=Math.min(4,zoom+.25);P.zoom=zoom;save();render()};
+$('#zm').onclick=()=>{zoom=Math.max(.3,zoom-.25);zset();render()};
+$('#zp').onclick=()=>{zoom=Math.min(4,zoom+.25);zset();render()};
 addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(pdf&&$('#pdfwrap').clientWidth!==lw)render()},200)});
 
 // ---------- tools ----------
@@ -325,17 +343,25 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
   pin={d:dist(e),z:zoom,r:1,wx:cx-w.left,wy:cy-w.top,l:wr.scrollLeft,t:wr.scrollTop};st.style.transformOrigin=(cx-r.left)+'px '+(cy-r.top)+'px'}},{passive:true});
  wr.addEventListener('touchmove',e=>{if(pin&&e.touches.length===2){e.preventDefault();pin.r=Math.min(4,Math.max(.3,pin.z*dist(e)/pin.d))/pin.z;st.style.transform='scale('+pin.r+')'}},{passive:false});
  const end=e=>{if(!pin||e.touches.length>=2)return;const s=pin.r,q=pin;pin=null;st.style.transform='';st.style.transformOrigin='';
-  if(Math.abs(s-1)<.02)return;zoom=Math.min(4,Math.max(.3,zoom*s));P.zoom=zoom;save();
+  if(Math.abs(s-1)<.02)return;zoom=Math.min(4,Math.max(.3,zoom*s));zset();
   render(()=>{wr.scrollLeft=(q.l+q.wx)*s-q.wx;wr.scrollTop=(q.t+q.wy)*s-q.wy})};
  wr.addEventListener('touchend',end);wr.addEventListener('touchcancel',end);
- wr.addEventListener('wheel',e=>{if(!e.ctrlKey||!P)return;e.preventDefault();zoom=Math.min(4,Math.max(.3,zoom*Math.exp(-e.deltaY*.01)));P.zoom=zoom;clearTimeout(wt);wt=setTimeout(()=>{save();render()},120)},{passive:false});
+ wr.addEventListener('wheel',e=>{if(!e.ctrlKey||!P)return;e.preventDefault();zoom=Math.min(4,Math.max(.3,zoom*Math.exp(-e.deltaY*.01)));zset();clearTimeout(wt);wt=setTimeout(()=>{render()},120)},{passive:false});
 }
 
 // ---------- counters ----------
 const C=()=>P.counters[ci];
+const relayout=()=>{if(pdf&&fit==='page'&&!cont)render()};
+function setDock(s){dockS=s;localStorage.st_dock=s;document.body.classList.toggle('dock-mini',s==='mini');document.body.classList.toggle('dock-pill',s==='pill');$('#dgrab').textContent=s==='full'?'▾':'▴';relayout()}
+function setTools(b){noTools=b;localStorage.st_notools=b?'1':'0';document.body.classList.toggle('notools',b);relayout()}
+$('#dgrab').onclick=()=>setDock(dockS==='full'?'mini':'full');
+$('#dhide').onclick=()=>setDock('pill');
+$('#pill').onclick=()=>setDock('mini');
+$('#fx').onclick=()=>{if(dockS!=='pill'||!noTools){savedDock=dockS==='pill'?'full':dockS;setDock('pill');setTools(true)}else{setDock(savedDock||'full');setTools(false)}};
+setDock(dockS);setTools(noTools);
 function ui(){
  $('#chips').innerHTML=P.counters.map((c,i)=>`<button class="chip ${i==ci?'on':''}" data-i="${i}">${esc(c.name)}</button>`).join('')+'<button class="chip" id="nc">+</button>';
- const c=C();$('#val').value=c.value;
+ const c=C();$('#val').value=c.value;$('#pill').textContent=c.value;
  const nr=(c.rem||[]).filter(r=>r.at>c.value).sort((a,b)=>a.at-b.at)[0];
  $('#cn').textContent=c.name+(c.repeat?` · repeat every ${c.repeat} · rounds: ${c.laps}`:'')+(nr?` · ⏰ row ${nr.at}`:'');
  $('#tm').textContent='Time on this project: '+fmt(P.seconds||0);rowText();
