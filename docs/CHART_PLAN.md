@@ -1,5 +1,7 @@
 # Chart tracking plan
 
+**Status:** phases 1-3 are implemented (calibration, row highlight, start side, repeat wrap, shading presets and custom, heavy gridlines, dimming, scroll-follow, tap-to-set-row, undo, sync). Confirmed by the user: the chart alternates direction each row, row 1 is at the bottom, no chart spans pages. Remaining: grid auto-detect, rotation correction, column cursor, colour legend. Note: with an odd repeat length (such as 77 rows) flat knitting starts repeat 2 on the other side; the "Restart start side each repeat" option overrides that.
+
 Based on the sample pattern (Hönkä-scarf, double knitting). Page 3 is a raster chart (no text layer): about 22 columns by 77 rows, with a legend of empty = background colour and "0" = pattern colour. The pattern text says cast on 22 sts (44 on the needle, so each chart cell is a stitch pair), a 77-row repeat, then start again at row 1. The row-text follower can't read an image chart, so the counter alone can't show where you are. Hence this feature.
 
 ## Data model (per project, synced; coordinates are page fractions like pins, so phone and PC agree)

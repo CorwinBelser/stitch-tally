@@ -91,6 +91,17 @@ body.dock-pill #dock{display:none}
 #pill{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:6;min-width:64px;height:64px;padding:0 14px;border-radius:32px;background:var(--pri);color:#fff;border:0;font-size:24px;font-weight:800;box-shadow:0 3px 12px #0007;display:none}
 body.dock-pill #pill{display:block}
 body.notools #tools{display:none}
+#chbar{display:flex;align-items:center;gap:6px;padding:4px 10px;border-top:1px solid var(--line);background:var(--card);font-size:14px}
+#chbar #chtxt{flex:1;min-width:0}#chbar button{padding:4px 10px}#chchips{display:flex;gap:4px}
+#chedit{border-top:1px solid var(--line);background:var(--card);padding:8px 12px;max-height:40vh;overflow:auto}
+#chedit label{display:inline-flex;align-items:center;gap:4px;margin:3px 10px 3px 0;font-size:14px}
+#chedit input[type=number]{width:64px;font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px}
+#chedit select{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px}
+.chart{position:absolute;pointer-events:none}.chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.chart.edit{outline:2px dashed var(--acc)}
+.chpill{position:absolute;transform:translateY(-50%);background:var(--acc);color:#fff;font-size:11px;font-weight:700;padding:1px 6px;border-radius:8px;white-space:nowrap}
+.chh{position:absolute;width:32px;height:32px;margin:-16px 0 0 -16px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;pointer-events:auto;touch-action:none;font-size:15px;cursor:grab;opacity:.92;z-index:5}
+.sw i.sel{outline:3px solid var(--pri)}
 </style></head><body>
 
 <header id="hl"><h1>🧶 Stitch Tally</h1><span id="sy"></span>
@@ -102,10 +113,12 @@ body.notools #tools{display:none}
 <header><button id="back">←</button><h1 id="pt"></h1>
 <button id="pm">–</button><span id="pg" style="font-size:13px;color:var(--mut)"></span><button id="pp">+</button><button id="fx" title="Focus: hide the toolbar and counter">⛶</button><button id="bk2" title="Sync & backup">⋯</button></header>
 <div id="tools">
-<button id="u1" title="Undo (Ctrl+Z)">↶</button><button id="u2" title="Redo (Ctrl+Shift+Z)">↷</button><button data-t="move" class="on" title="Scroll / move">✋</button><button data-t="hl" title="Highlight an area (drag)">🖍</button><button data-t="pin" title="Drop a note (tap)">📍</button><button data-t="crop" title="Pin a region (key, chart) above the counter">✂ Pin</button>
+<button id="u1" title="Undo (Ctrl+Z)">↶</button><button id="u2" title="Redo (Ctrl+Shift+Z)">↷</button><button data-t="move" class="on" title="Scroll / move">✋</button><button data-t="hl" title="Highlight an area (drag)">🖍</button><button data-t="pin" title="Drop a note (tap)">📍</button><button data-t="crop" title="Pin a region (key, chart) above the counter">✂ Pin</button><button data-t="chart" title="Set up a chart grid over the chart image in the PDF">▦ Chart</button>
 <button id="fit" title="Fit page / fit width"></button><button id="cc" title="Color"></button>
 <button id="gh" title="Add row guide">━ Row</button><button id="gv" title="Add column guide">┃ Col</button><button id="sc" title="Continuous scroll">☰ Scroll</button><button id="lst" title="All notes">💬</button><button id="rtb" title="Show the current row's text">Aa Row</button></div>
 <div id="pdfwrap"><div id="pages"></div></div>
+<div id="chbar" class="hide"><span id="chtxt"></span><span id="chchips"></span><button id="chpick" title="Tap a row in the chart to set your row">👆 Row</button><button id="chcfg" title="Edit chart">⚙</button><button id="chgo" title="Jump to the chart">⌖</button></div>
+<div id="chedit" class="hide"></div>
 <div id="rowtxt" class="hide"><div class="rh"><b id="rhd"></b><span><button id="rp">◀</button> <button id="rn">▶</button></span></div><div id="rbody"></div><small id="rnext"></small></div>
 <div id="pins" class="hide"><div class="rh"><div id="pchips" style="display:flex;gap:6px;overflow:auto;flex:1"></div><span><button id="pgo" title="Go to its page">↗</button> <button id="pren" title="Rename">✎</button> <button id="pdel" title="Remove">🗑</button> <button id="pcol">▾</button></span></div><div id="pbody"><canvas id="pcv"></canvas></div></div>
 <div id="notes" class="hide"><textarea id="nt" placeholder="Project notes: needle size, mods, reminders…"></textarea>
@@ -127,6 +140,7 @@ const $=s=>document.querySelector(s),COLS=['#ffd60a','#ff5fa2','#4cd964','#4fc3f
 const dbp=new Promise((res,rej)=>{const r=indexedDB.open('stitchtally',1);r.onupgradeneeded=()=>r.result.createObjectStore('p',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const tx=async(m,f)=>{const d=await dbp;return new Promise((res,rej)=>{const t=d.transaction('p',m);const o=f(t.objectStore('p'));t.oncomplete=()=>res(o.result);t.onerror=()=>rej(t.error)})};
 const getAll=()=>tx('readonly',s=>s.getAll()),getOne=id=>tx('readonly',s=>s.get(id)),put=p=>tx('readwrite',s=>s.put(p)),del=id=>tx('readwrite',s=>s.delete(id));
+let chSel=0,editId=null;
 let cont=localStorage.st_cont==='1',obs=null,sr=0,pinSel=0,pinKey='',pinOpen=true,ptask=null,ptok=0,toastT;
 let RT=[],rtDone=false,rtPick=0,rtV=-1,showRT=localStorage.st_rt!=='0',redo=[],CAT=null;
 let fit=localStorage.st_fit||(innerWidth>innerHeight?'page':'width'),wt,rtok=0;
@@ -168,16 +182,16 @@ $('#f').onchange=async e=>{
 
 // ---------- project open/close ----------
 async function openProject(p){
- P=p;P.guides||=[];P.anns||=[];P.crops||=[];pinSel=0;pinKey='';page=p.page||1;zoom=zget(p.id);ci=0;hist=[];redo=[];setTool('move');fitLbl();scLbl();
+ P=p;P.guides||=[];P.anns||=[];P.crops||=[];P.charts||=[];chSel=0;editId=null;pinSel=0;pinKey='';page=p.page||1;zoom=zget(p.id);ci=0;hist=[];redo=[];setTool('move');fitLbl();scLbl();
  $('#hl').classList.add('hide');$('#lib').classList.add('hide');$('#proj').classList.remove('hide');
  $('#pt').textContent=p.name;$('#nt').value=p.notes||'';
  try{pdf=await pdfjsLib.getDocument({data:await p.pdf.arrayBuffer()}).promise}catch(e){alert('Could not open that PDF.');return closeProject()}
- page=Math.min(page,pdf.numPages);ui();render();indexText();pins();
+ page=Math.min(page,pdf.numPages);ui();render();indexText();pins();chbar();
  try{wl=await navigator.wakeLock?.request('screen')}catch{}
 }
 async function closeProject(){
  if(P){await flush();await put(P)}
- P=null;pdf=null;wl?.release?.();shut();obs?.disconnect();$('#pages').innerHTML='';$('#pins').classList.add('hide');$('#rowtxt').classList.add('hide');
+ P=null;pdf=null;wl?.release?.();shut();obs?.disconnect();$('#pages').innerHTML='';$('#pins').classList.add('hide');$('#rowtxt').classList.add('hide');$('#chbar').classList.add('hide');$('#chedit').classList.add('hide');editId=null;
  $('#proj').classList.add('hide');$('#hl').classList.remove('hide');$('#lib').classList.remove('hide');lib();sync();
 }
 $('#back').onclick=closeProject;
@@ -234,6 +248,7 @@ $('#cc').onclick=()=>{col=COLS[(COLS.indexOf(col)+1)%COLS.length];$('#cc').style
 // ---------- overlay: guides + annotations (coords stored as page fractions so they sync across screen sizes) ----------
 function ovBox(box){
  const a=box.querySelector('.ann'),n=+box.dataset.p;a.innerHTML='';
+ for(const c of P.charts)if(c.page===n)a.append(chEl(c,box));
  for(const g of P.guides)if(g.all||g.page===n)a.append(gEl(g,box));
  for(const x of P.anns)if(x.page===n)a.append(nEl(x,box));
  for(const c of P.crops)if(c.page===n)a.append(cEl(c,box));
@@ -303,7 +318,7 @@ $('#lst').onclick=()=>{
 function wireDraw(box){
  const dl=box.querySelector('.draw');let ds=null,pv=null;
  dl.onpointerdown=e=>{const r=box.getBoundingClientRect();ds={x:e.clientX-r.left,y:e.clientY-r.top,r};dl.setPointerCapture(e.pointerId);
-  if(tool==='hl'||tool==='crop'){pv=document.createElement('div');pv.className='a '+(tool==='hl'?'hl':'cropprev');if(tool==='hl')pv.style.background=col+'66';pv.style.pointerEvents='none';box.querySelector('.ann').append(pv)}};
+  if(tool==='hl'||tool==='crop'||tool==='chart'){pv=document.createElement('div');pv.className='a '+(tool==='hl'?'hl':'cropprev');if(tool==='hl')pv.style.background=col+'66';pv.style.pointerEvents='none';box.querySelector('.ann').append(pv)}};
  dl.onpointermove=e=>{if(!ds||!pv)return;const x=e.clientX-ds.r.left,y=e.clientY-ds.r.top,s=pv.style;
   s.left=Math.min(x,ds.x)+'px';s.top=Math.min(y,ds.y)+'px';s.width=Math.abs(x-ds.x)+'px';s.height=Math.abs(y-ds.y)+'px'};
  dl.onpointercancel=()=>{pv?.remove();pv=null;ds=null};
@@ -311,6 +326,10 @@ function wireDraw(box){
   pv?.remove();pv=null;
   if(tool==='hl'){if(w>8&&hh>4){snap();P.anns.push({id:uid(),k:'hl',page:n,x:Math.min(x,ds.x)/W,y:Math.min(y,ds.y)/H,w:w/W,h:hh/H,c:col,cm:[]});save();ov()}}
   else if(tool==='crop'){if(w>12&&hh>12){snap();P.crops.push({id:uid(),page:n,x:Math.min(x,ds.x)/W,y:Math.min(y,ds.y)/H,w:w/W,h:hh/H,name:'Pin '+(P.crops.length+1)});pinSel=P.crops.length-1;pinKey='';save();setTool('move');ov();pins()}}
+  else if(tool==='chart'){if(w>20&&hh>20){const d=JSON.parse(localStorage.st_chdef||'{"cols":22,"rows":77}');snap();
+   const ch={id:uid(),page:n,x:Math.min(x,ds.x)/W,y:Math.min(y,ds.y)/H,w:w/W,h:hh/H,cols:d.cols,rows:d.rows,repeat:d.rows,counter:C().id,rowOrigin:'bottom',mode:'flat',firstSide:'R',shade:{size:1,gap:1,offset:0,from:'R',color:CHCOLS[0]},grid:false,heavy:5,dim:true,follow:true,hl:'#ffd60a'};
+   P.charts.push(ch);chSel=P.charts.length-1;editId=ch.id;save();setTool('move');ov();chbar();chPanel()}}
+  else if(tool==='pick'){pickRow(box,x,y,n)}
   else if(tool==='pin'){const nn={id:uid(),k:'pin',page:n,x:ds.x/W,y:ds.y/H,c:col,cm:[]};snap();P.anns.push(nn);save();setTool('move');ov();aSheet(nn)}
   ds=null};
 }
@@ -364,15 +383,15 @@ function ui(){
  const c=C();$('#val').value=c.value;$('#pill').textContent=c.value;
  const nr=(c.rem||[]).filter(r=>r.at>c.value).sort((a,b)=>a.at-b.at)[0];
  $('#cn').textContent=c.name+(c.repeat?` · repeat every ${c.repeat} · rounds: ${c.laps}`:'')+(nr?` · ⏰ row ${nr.at}`:'');
- $('#tm').textContent='Time on this project: '+fmt(P.seconds||0);rowText();
+ $('#tm').textContent='Time on this project: '+fmt(P.seconds||0);rowText();if(P.charts.length){ov();chbar();chFollow()}
 }
 $('#chips').onclick=e=>{
  if(e.target.id==='nc'){const n=prompt('New counter name (e.g. Repeats, Increases)');if(n){P.counters.push({id:Date.now(),name:n,value:0,repeat:0,laps:0});ci=P.counters.length-1;save();ui()}return}
  const b=e.target.closest('[data-i]');if(b){ci=+b.dataset.i;ui()}
 };
-const state=()=>JSON.stringify({c:P.counters,g:P.guides,a:P.anns,k:P.crops});
+const state=()=>JSON.stringify({c:P.counters,g:P.guides,a:P.anns,k:P.crops,h:P.charts});
 const snap=()=>{hist.push(state());if(hist.length>60)hist.shift();redo=[]};
-function restore(s){const o=JSON.parse(s);P.counters=o.c;P.guides=o.g;P.anns=o.a;P.crops=o.k||[];ci=Math.min(ci,P.counters.length-1);shut();save();ui();ov();pinKey='';pins()}
+function restore(s){const o=JSON.parse(s);P.charts=o.h||[];if(!P.charts.some(c=>c.id===editId))editId=null;P.counters=o.c;P.guides=o.g;P.anns=o.a;P.crops=o.k||[];ci=Math.min(ci,P.counters.length-1);shut();save();ui();ov();pinKey='';pins();chbar()}
 function undo(){if(!P||!hist.length)return;redo.push(state());restore(hist.pop())}
 function redoIt(){if(!P||!redo.length)return;hist.push(state());restore(redo.pop())}
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.remove('hide');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('hide'),12000)}
@@ -602,6 +621,116 @@ async function ravImport(v,btn){
 }
 $('#ravb').onclick=()=>ravSheet();
 if(location.hash==='#ravelry'){history.replaceState(null,'',location.pathname);setTimeout(()=>ravSheet(),600)}
+
+// ---------- chart tracking: calibrated grid, row highlight, start side, column shading ----------
+const CHCOLS=['#4fc3f7','#ffd60a','#ff5fa2','#4cd964','#ff9f43','#b388ff'];
+function chState(ch){
+ const c=P.counters.find(z=>z.id===ch.counter)||P.counters[0],cnt=c.value,rep=Math.max(1,ch.repeat||ch.rows),n=Math.max(1,cnt);
+ const row=Math.min(ch.rows,((n-1)%rep)+1),lap=Math.floor((n-1)/rep)+1,other=ch.firstSide==='R'?'L':'R';
+ const par=ch.restart?row-1:n-1,side=ch.mode==='round'?'R':ch.mode==='flat-same'?ch.firstSide:(par%2===0?ch.firstSide:other);
+ return {cnt,row,lap,side,dir:side==='R'?'work right → left':'work left → right',rowTop:ch.rowOrigin==='top'?row-1:ch.rows-row,done:cnt>0?(n-1)%rep:0};
+}
+function chShadeOn(sh,c,cols){if(!sh||sh.size<1||sh.gap<1)return false;const i=sh.from==='L'?c:cols-1-c,per=sh.size+sh.gap;return (((i+(sh.offset||0))%per)+per)%per<sh.size}
+function chPlace(d,ch,box){const s=d.style,W=bw(box),H=bh(box);s.left=ch.x*W+'px';s.top=ch.y*H+'px';s.width=ch.w*W+'px';s.height=ch.h*H+'px'}
+function chEl(ch,box){
+ const edit=editId===ch.id,st=chState(ch),R=ch.rows,Cn=ch.cols,d=document.createElement('div');
+ d.className='chart'+(edit?' edit':'');chPlace(d,ch,box);
+ let g='';
+ for(let c=0;c<Cn;c++)if(chShadeOn(ch.shade,c,Cn))g+='<rect x="'+c+'" y="0" width="1" height="'+R+'" fill="'+ch.shade.color+'" fill-opacity=".3"/>';
+ if(ch.dim&&st.done>0)g+='<rect x="0" y="'+(ch.rowOrigin==='top'?0:R-st.done)+'" width="'+Cn+'" height="'+st.done+'" fill="#000" fill-opacity=".16"/>';
+ if(ch.grid||edit){
+  let p='';for(let c=0;c<=Cn;c++)p+='M'+c+' 0V'+R;for(let r=0;r<=R;r++)p+='M0 '+r+'H'+Cn;
+  g+='<path d="'+p+'" stroke="'+(edit?'#e0568a':'#000')+'" stroke-opacity=".35" stroke-width="1" fill="none" vector-effect="non-scaling-stroke"/>';
+  if(ch.heavy>0){let q='';for(let c=0;c<=Cn;c++)if((Cn-c)%ch.heavy===0)q+='M'+c+' 0V'+R;
+   for(let r=0;r<=R;r++)if(((ch.rowOrigin==='top'?r:R-r))%ch.heavy===0)q+='M0 '+r+'H'+Cn;
+   g+='<path d="'+q+'" stroke="#000" stroke-opacity=".6" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/>'}
+ }
+ g+='<rect x="0" y="'+st.rowTop+'" width="'+Cn+'" height="1" fill="'+ch.hl+'" fill-opacity="'+(st.cnt>0?.42:.2)+'" stroke="'+ch.hl+'" stroke-width="2" vector-effect="non-scaling-stroke"'+(st.cnt>0?'':' stroke-dasharray="5 4"')+'/>';
+ d.innerHTML='<svg viewBox="0 0 '+Cn+' '+R+'" preserveAspectRatio="none">'+g+'</svg>';
+ const pill=document.createElement('div');pill.className='chpill';pill.style.top=((st.rowTop+.5)/R*100)+'%';pill.style[st.side==='R'?'right':'left']='2px';
+ pill.textContent=st.side==='R'?'START ◀':'▶ START';d.append(pill);
+ if(edit)for(const k of ['tl','tr','bl','br','mv']){
+  const h=document.createElement('div');h.className='chh';h.dataset.k=k;
+  h.style.left=k==='mv'?'50%':k[1]==='l'?'0':'100%';h.style.top=k==='mv'?'50%':k[0]==='t'?'0':'100%';h.textContent=k==='mv'?'✥':'';d.append(h);
+  let m=null;
+  h.onpointerdown=e=>{h.setPointerCapture(e.pointerId);const r=box.getBoundingClientRect();m={r,x0:ch.x,y0:ch.y,w0:ch.w,h0:ch.h,sx:(e.clientX-r.left)/bw(box),sy:(e.clientY-r.top)/bh(box),s:false}};
+  h.onpointermove=e=>{if(!m)return;const px=(e.clientX-m.r.left)/bw(box),py=(e.clientY-m.r.top)/bh(box);if(!m.s){snap();m.s=true}
+   const r0=m.x0+m.w0,b0=m.y0+m.h0,mn=.02;
+   if(k==='mv'){ch.x=Math.max(0,Math.min(1-m.w0,m.x0+px-m.sx));ch.y=Math.max(0,Math.min(1-m.h0,m.y0+py-m.sy))}
+   else{if(k[1]==='l'){ch.x=Math.min(px,r0-mn);ch.w=r0-ch.x}else ch.w=Math.max(mn,px-m.x0);
+    if(k[0]==='t'){ch.y=Math.min(py,b0-mn);ch.h=b0-ch.y}else ch.h=Math.max(mn,py-m.y0)}
+   chPlace(d,ch,box)};
+  h.onpointerup=()=>{if(m&&m.s)save();m=null};
+ }
+ return d;
+}
+function chbar(){
+ const el=$('#chbar');
+ if(!P||!P.charts.length){el.classList.add('hide');chPanel();return}
+ chSel=Math.min(chSel,P.charts.length-1);const ch=P.charts[chSel],st=chState(ch);
+ el.classList.remove('hide');
+ $('#chchips').innerHTML=P.charts.length>1?P.charts.map((c,i)=>'<button class="chip '+(i===chSel?'on':'')+'" data-i="'+i+'">'+(i+1)+'</button>').join(''):'';
+ $('#chtxt').textContent=st.cnt<=0?'Chart · up next: row 1 · start '+(st.side==='R'?'right':'left'):'Chart row '+st.row+'/'+ch.rows+(st.lap>1?' · repeat '+st.lap:'')+' · '+st.dir;
+}
+function chFollow(force){
+ const ch=P&&P.charts[chSel];if(!ch||editId||(!force&&(!ch.follow||ch.page!==page)))return;
+ const bx=boxOf(ch.page);if(!bx||bx.dataset.on!=='1')return;
+ const st=chState(ch),br=bx.getBoundingClientRect(),wr=$('#pdfwrap').getBoundingClientRect();
+ const y=br.top+(ch.y+(st.rowTop+.5)/ch.rows*ch.h)*br.height;
+ if(force||y<wr.top+wr.height*.2||y>wr.top+wr.height*.65)$('#pdfwrap').scrollTop+=y-(wr.top+wr.height*.4);
+}
+function pickRow(box,x,y,n){
+ const W=bw(box),H=bh(box),ch=P.charts.filter(c=>c.page===n).find(c=>x/W>=c.x&&x/W<=c.x+c.w&&y/H>=c.y&&y/H<=c.y+c.h);
+ setTool('move');$('#toast').classList.add('hide');
+ if(!ch){toast('Tap inside the chart grid.');return}
+ const i=Math.min(ch.rows-1,Math.max(0,Math.floor((y/H-ch.y)/ch.h*ch.rows))),row=ch.rowOrigin==='top'?i+1:ch.rows-i,st=chState(ch),rep=Math.max(1,ch.repeat||ch.rows);
+ snap();(P.counters.find(z=>z.id===ch.counter)||P.counters[0]).value=(st.lap-1)*rep+row;save();ui();
+}
+function chNorm(ch){
+ const I=(v,a,b)=>Math.min(b,Math.max(a,Math.round(+v)||a));
+ ch.cols=I(ch.cols,1,400);ch.rows=I(ch.rows,1,600);ch.repeat=I(ch.repeat,1,9999);ch.heavy=I(ch.heavy,0,100);
+ ch.shade.size=I(ch.shade.size,0,50);ch.shade.gap=I(ch.shade.gap,1,50);ch.shade.offset=I(ch.shade.offset,0,50);
+ localStorage.st_chdef=JSON.stringify({cols:ch.cols,rows:ch.rows});
+}
+function chPanel(){
+ const el=$('#chedit'),ch=P&&P.charts.find(c=>c.id===editId);
+ if(!ch){el.classList.add('hide');return}
+ el.classList.remove('hide');
+ const sh=ch.shade,pre=sh.size<1?'off':(sh.size===sh.gap&&[1,2,3,5].includes(sh.size)?String(sh.size):'custom');
+ const o=(v,t,c)=>'<option value="'+v+'"'+(String(c)===String(v)?' selected':'')+'>'+t+'</option>';
+ const num=(f,v,mn)=>'<input type="number" inputmode="numeric" data-f="'+f+'" value="'+v+'" min="'+mn+'">';
+ const chk=(f,t)=>'<label><input type="checkbox" data-f="'+f+'"'+(ch[f]?' checked':'')+'> '+t+'</label>';
+ const sw=(f,cur)=>'<span class="sw" data-sw="'+f+'">'+CHCOLS.map(c=>'<i data-c="'+c+'" class="'+(c===cur?'sel':'')+'" style="background:'+c+'"></i>').join('')+'</span>';
+ el.innerHTML='<b>Chart setup</b> <small>Drag the round handles so the grid lines up with the printed cells (pinch to zoom for precision).</small>'+
+ '<div><label>Columns '+num('cols',ch.cols,1)+'</label><label>Rows '+num('rows',ch.rows,1)+'</label><label>Repeat every '+num('repeat',ch.repeat,1)+' rows</label></div>'+
+ '<div><label>Reading <select data-f="mode">'+o('flat','Flat: alternates each row',ch.mode)+o('flat-same','Flat: same side every row',ch.mode)+o('round','In the round: always right',ch.mode)+'</select></label>'+
+ '<label>Row 1 starts at <select data-f="firstSide">'+o('R','Right',ch.firstSide)+o('L','Left',ch.firstSide)+'</select></label>'+
+ '<label>Row 1 is at the <select data-f="rowOrigin">'+o('bottom','bottom',ch.rowOrigin)+o('top','top',ch.rowOrigin)+'</select></label></div>'+
+ '<div><label>Shade columns <select id="shp">'+o('off','Off',pre)+o('1','Every other (1 on, 1 off)',pre)+o('2','2 on, 2 off',pre)+o('3','3 on, 3 off',pre)+o('5','5 on, 5 off',pre)+o('custom','Custom',pre)+'</select></label>'+
+ (pre==='custom'?'<label>on '+num('shade.size',sh.size,1)+'</label><label>off '+num('shade.gap',sh.gap,1)+'</label>':'')+
+ '<label>offset '+num('shade.offset',sh.offset,0)+'</label><label>count from <select data-f="shade.from">'+o('R','Right',sh.from)+o('L','Left',sh.from)+'</select></label> '+sw('shade.color',sh.color)+'</div>'+
+ '<div>'+chk('grid','Show gridlines')+chk('dim','Dim finished rows')+chk('follow','Scroll to follow')+chk('restart','Restart start side each repeat')+'<label>Heavy lines every '+num('heavy',ch.heavy,0)+'</label></div>'+
+ '<div><label>Row highlight '+sw('hl',ch.hl)+'</label>'+(P.counters.length>1?'<label>Driven by <select data-f="counter">'+P.counters.map(c=>o(c.id,esc(c.name),ch.counter)).join('')+'</select></label>':'')+'</div>'+
+ '<div class="row"><button class="p" id="chdone">Done</button><button id="chdel">Delete chart</button></div>';
+ el.onchange=e=>{
+  const t=e.target;if(!(t instanceof HTMLElement))return;
+  if(t.id==='shp'){snap();const v=t.value;if(v==='off')sh.size=0;else if(v==='custom'){sh.size=sh.size||1;if(sh.size===sh.gap)sh.gap=sh.size+1}else sh.size=sh.gap=+v}
+  else if(t.dataset.f){snap();const f=t.dataset.f.split('.'),tgt=f.length>1?ch[f[0]]:ch,k=f[f.length-1];
+   tgt[k]=t.type==='checkbox'?t.checked:(k==='counter'?+t.value:(t.type==='number'?t.value:t.value))}
+  else return;
+  chNorm(ch);save();ov();chbar();chPanel();
+ };
+ el.onclick=e=>{
+  const i=e.target.closest('[data-c]');
+  if(i){snap();const f=i.parentElement.dataset.sw;if(f==='hl')ch.hl=i.dataset.c;else ch.shade.color=i.dataset.c;save();ov();chPanel();return}
+  if(e.target.id==='chdone'){editId=null;save();ov();chPanel();chbar()}
+  if(e.target.id==='chdel'&&confirm('Delete this chart?')){snap();P.charts=P.charts.filter(c=>c!==ch);editId=null;chSel=0;save();ov();chbar()}
+ };
+}
+$('#chchips').onclick=e=>{const b=e.target.closest('[data-i]');if(b){chSel=+b.dataset.i;chbar();ov()}};
+$('#chpick').onclick=()=>{if(!P.charts.length)return;setTool('pick');toast('Tap the chart row you are on.')};
+$('#chcfg').onclick=()=>{const ch=P.charts[chSel];if(!ch)return;editId=ch.id;if(ch.page!==page)go(ch.page);ov();chPanel()};
+$('#chgo').onclick=()=>{const ch=P.charts[chSel];if(!ch)return;if(ch.page!==page)go(ch.page);setTimeout(()=>chFollow(true),300)};
 
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 lib();sync();

@@ -24,3 +24,6 @@ Google Cloud Console → Credentials → OAuth client (Web). Authorized JavaScri
 2. In Cloudflare: Workers & Pages → stitch-tally → Settings → Variables and Secrets → add two **Secrets**: `RAVELRY_CLIENT_ID` and `RAVELRY_CLIENT_SECRET`.
 3. In the app: sign in with Google, tap 🧶, then Connect Ravelry. The Worker stores the Ravelry token in KV (never sent to the browser) and requests the `offline` and `library-pdf` scopes.
 Imports are for your own purchased patterns, for personal use. Don't share downloaded PDFs.
+
+## Chart tracking (v6)
+Toolbar "Chart": drag a box over the chart image, set columns/rows, drag the round handles until the grid matches the printed cells, then count: each + highlights the next row, shows which side to start from (alternating for flat knitting, always right in the round), wraps at the repeat length, shades columns (every other, 2/2, 5/5 or custom), and can scroll to follow. "👆 Row" sets your row by tapping the chart.
