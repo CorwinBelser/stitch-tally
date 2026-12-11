@@ -90,7 +90,6 @@ body.dock-mini #dhide{display:block}
 body.dock-pill #dock{display:none}
 #pill{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:6;min-width:64px;height:64px;padding:0 14px;border-radius:32px;background:var(--pri);color:#fff;border:0;font-size:24px;font-weight:800;box-shadow:0 3px 12px #0007;display:none}
 body.dock-pill #pill{display:block}
-body.notools #tools{display:none}
 #chbar{display:flex;align-items:center;gap:6px;padding:4px 10px;border-top:1px solid var(--line);background:var(--card);font-size:14px}
 #chbar #chtxt{flex:1;min-width:0}#chbar button{padding:4px 10px}#chchips{display:flex;gap:4px}
 #chedit{border-top:1px solid var(--line);background:var(--card);padding:8px 12px;max-height:40vh;overflow:auto}
@@ -102,6 +101,39 @@ body.notools #tools{display:none}
 .chpill{position:absolute;transform:translateY(-50%);background:var(--acc);color:#fff;font-size:11px;font-weight:700;padding:1px 6px;border-radius:8px;white-space:nowrap}
 .chh{position:absolute;width:32px;height:32px;margin:-16px 0 0 -16px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;pointer-events:auto;touch-action:none;font-size:15px;cursor:grab;opacity:.92;z-index:5}
 .sw i.sel{outline:3px solid var(--pri)}
+#rail,#content,#floats{display:contents}
+.railonly{display:none}
+#pg{font-size:13px;color:var(--mut);text-align:center}
+#fxb{display:none;position:fixed;top:calc(10px + env(safe-area-inset-top));left:10px;z-index:7;width:44px;height:44px;padding:0;border-radius:22px;opacity:.8}
+body.lay-right #fxb{left:auto;right:10px}
+body.focus #tools{display:none}
+body.focus #floats>:not(#pill){display:none!important}
+body.focus[class*=lay-] #rail{display:none}
+body.focus[class*=lay-] #fxb{display:block}
+body.lay-left #proj,body.lay-right #proj{flex-direction:row}
+body.lay-right #proj{flex-direction:row-reverse}
+body[class*=lay-] #rail{display:flex;flex-direction:column;flex:none;width:52px;background:var(--card);border-right:1px solid var(--line);overflow-y:auto;overflow-x:hidden;padding:6px 4px;gap:6px;scrollbar-width:none}
+body.lay-right #rail{border-right:0;border-left:1px solid var(--line)}
+body[class*=lay-] #rail header{flex-direction:column;padding:0;border:0;gap:6px}
+body[class*=lay-] #rail header h1{display:none}
+body[class*=lay-] #rail #tools{flex-direction:column;padding:0;border:0;overflow:visible;gap:6px}
+body[class*=lay-] #rail button{width:44px;height:40px;padding:0;font-size:17px;flex:none;display:grid;place-items:center}
+body[class*=lay-] .lb{display:none}
+body[class*=lay-] .railonly{display:grid}
+body[class*=lay-] #content{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;position:relative}
+body[class*=lay-] #floats{display:flex;flex-direction:column;gap:6px;position:absolute;bottom:8px;width:min(380px,calc(100% - 16px));max-height:calc(100% - 16px);overflow:auto;pointer-events:none;z-index:4;scrollbar-width:none}
+body.lay-left #floats{right:8px}
+body.lay-right #floats{left:8px}
+body[class*=lay-] #floats>*{pointer-events:auto;border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 18px #0007;max-height:none;flex:none}
+body[class*=lay-] #pill{position:static;align-self:flex-end}
+body.lay-right #pill{align-self:flex-start}
+#rowtxt{cursor:pointer}
+#rbody{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#rowtxt.open #rbody{display:block}
+body.dock-mini #rowtxt:not(.open) #rbody,body.dock-pill #rowtxt:not(.open) #rbody{-webkit-line-clamp:1;font-size:15px}
+body.dock-mini #rowtxt:not(.open) #rnext,body.dock-pill #rowtxt:not(.open) #rnext{display:none}
+.stp{display:inline-flex;align-items:center;gap:2px;margin-right:8px}.stp button{padding:2px 10px}
+#chedit .row{display:inline-flex;margin:0 0 0 4px}
 </style></head><body>
 
 <header id="hl"><h1>🧶 Stitch Tally</h1><span id="sy"></span>
@@ -110,13 +142,18 @@ body.notools #tools{display:none}
 <input type="file" id="f" accept="application/pdf" hidden><input type="file" id="rf" accept=".json" hidden>
 
 <div id="proj" class="hide">
-<header><button id="back">←</button><h1 id="pt"></h1>
-<button id="pm">–</button><span id="pg" style="font-size:13px;color:var(--mut)"></span><button id="pp">+</button><button id="fx" title="Focus: hide the toolbar and counter">⛶</button><button id="bk2" title="Sync & backup">⋯</button></header>
+<div id="rail">
+<header><button id="back" title="Back to library">←</button><h1 id="pt"></h1>
+<button id="pm" title="Previous page">–</button><span id="pg"></span><button id="pp" title="Next page">+</button><button id="fx" title="Focus: hide the toolbar and panels">⛶</button><button id="bk2" title="Sync, layout & backup">⋯</button></header>
 <div id="tools">
-<button id="u1" title="Undo (Ctrl+Z)">↶</button><button id="u2" title="Redo (Ctrl+Shift+Z)">↷</button><button data-t="move" class="on" title="Scroll / move">✋</button><button data-t="hl" title="Highlight an area (drag)">🖍</button><button data-t="pin" title="Drop a note (tap)">📍</button><button data-t="crop" title="Pin a region (key, chart) above the counter">✂ Pin</button><button data-t="chart" title="Set up a chart grid over the chart image in the PDF">▦ Chart</button>
+<button id="u1" title="Undo (Ctrl+Z)">↶</button><button id="u2" title="Redo (Ctrl+Shift+Z)">↷</button><button data-t="move" class="on" title="Scroll / move">✋</button><button data-t="hl" title="Highlight an area (drag)">🖍</button><button data-t="pin" title="Drop a note (tap)">📍</button><button data-t="crop" title="Pin a region (key, chart) so it stays on screen"><span class="ic">✂</span><span class="lb"> Pin</span></button><button data-t="chart" title="Set up a chart grid over the chart image in the PDF"><span class="ic">▦</span><span class="lb"> Chart</span></button>
 <button id="fit" title="Fit page / fit width"></button><button id="cc" title="Color"></button>
-<button id="gh" title="Add row guide">━ Row</button><button id="gv" title="Add column guide">┃ Col</button><button id="sc" title="Continuous scroll">☰ Scroll</button><button id="lst" title="All notes">💬</button><button id="rtb" title="Show the current row's text">Aa Row</button></div>
+<button id="gh" title="Add row guide"><span class="ic">━</span><span class="lb"> Row</span></button><button id="gv" title="Add column guide"><span class="ic">┃</span><span class="lb"> Col</span></button><button id="sc" title="Continuous scroll"></button><button id="lst" title="All notes">💬</button><button id="rtb" title="Show the current row's text"><span class="ic">Aa</span><span class="lb"> Row</span></button>
+<button id="zm2" class="railonly" title="Zoom out">🔍−</button><button id="zp2" class="railonly" title="Zoom in">🔍+</button><button id="nb2" class="railonly" title="Project notes">📝</button></div>
+</div>
+<div id="content">
 <div id="pdfwrap"><div id="pages"></div></div>
+<div id="floats">
 <div id="chbar" class="hide"><span id="chtxt"></span><span id="chchips"></span><button id="chpick" title="Tap a row in the chart to set your row">👆 Row</button><button id="chcfg" title="Edit chart">⚙</button><button id="chgo" title="Jump to the chart">⌖</button></div>
 <div id="chedit" class="hide"></div>
 <div id="rowtxt" class="hide"><div class="rh"><b id="rhd"></b><span><button id="rp">◀</button> <button id="rn">▶</button></span></div><div id="rbody"></div><small id="rnext"></small></div>
@@ -127,8 +164,11 @@ body.notools #tools{display:none}
 <div id="ctr"><button id="minus" title="Shift-click or hold: −10">−</button><div class="mid"><input id="val" inputmode="numeric" value="0" aria-label="Count" title="Tap to type a count"><div id="cn"></div></div><button id="plus" class="p" title="Shift-click or hold: +10">+</button><button id="dhide" title="Hide the counter (a small count bubble stays)">⤓</button></div>
 <div id="dbtns" style="display:flex;gap:6px;margin-top:8px;justify-content:space-between">
 <button id="undo">↶ Undo</button><button id="zm">🔍−</button><button id="zp">🔍+</button><button id="nb">📝</button><button id="cfg">⚙</button></div></div>
-</div>
 <button id="pill" title="Show the counter">0</button>
+</div>
+</div>
+<button id="fxb" title="Show the toolbar again">⛶</button>
+</div>
 <div id="toast" class="hide"></div>
 <div id="sheet" class="hide"><div class="sb"></div></div>
 
@@ -146,7 +186,7 @@ let RT=[],rtDone=false,rtPick=0,rtV=-1,showRT=localStorage.st_rt!=='0',redo=[],C
 let fit=localStorage.st_fit||(innerWidth>innerHeight?'page':'width'),wt,rtok=0;
 const zget=id=>{try{return+(JSON.parse(localStorage.st_zoom||'{}')[id])||1}catch{return 1}};
 const zset=()=>{try{const m=JSON.parse(localStorage.st_zoom||'{}');m[P.id]=zoom;localStorage.st_zoom=JSON.stringify(m)}catch{}};
-let dockS=localStorage.st_dock||'full',noTools=localStorage.st_notools==='1',savedDock=null;
+let dockS=localStorage.st_dock||'full',savedDock=null;
 let P=null,pdf=null,page=1,zoom=1,ci=0,hist=[],task=null,saveT=null,wl=null,tool='move',col=COLS[0],W=1,H=1,syncT=null,syncing=false,dirty=false,lw=0,rt;
 const buzz=n=>navigator.vibrate&&navigator.vibrate(n),uid=()=>crypto.randomUUID().slice(0,8);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -156,7 +196,7 @@ const save=()=>{dirty=true;clearTimeout(saveT);saveT=setTimeout(async()=>{await 
 const syncSoon=()=>{clearTimeout(syncT);syncT=setTimeout(sync,20000)};
 
 // ---------- sheet helper ----------
-function sheet(h,bind){const s=$('#sheet');s.querySelector('.sb').innerHTML=h;s.classList.remove('hide');bind&&bind(s)}
+function sheet(h,bind){const s=$('#sheet'),sb=s.querySelector('.sb');sb.onclick=sb.onchange=null;sb.innerHTML=h;s.classList.remove('hide');bind&&bind(s)}
 const shut=()=>$('#sheet').classList.add('hide');
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')shut()};
 const swatches=()=>'<div class="sw">'+COLS.map(c=>`<i data-c="${c}" style="background:${c}"></i>`).join('')+'</div>';
@@ -191,7 +231,7 @@ async function openProject(p){
 }
 async function closeProject(){
  if(P){await flush();await put(P)}
- P=null;pdf=null;wl?.release?.();shut();obs?.disconnect();$('#pages').innerHTML='';$('#pins').classList.add('hide');$('#rowtxt').classList.add('hide');$('#chbar').classList.add('hide');$('#chedit').classList.add('hide');editId=null;
+ P=null;pdf=null;wl?.release?.();shut();obs?.disconnect();$('#pages').innerHTML='';$('#pins').classList.add('hide');$('#rowtxt').classList.add('hide');$('#chbar').classList.add('hide');$('#chedit').classList.add('hide');editId=null;if(focusOn)setFocus(false);
  $('#proj').classList.add('hide');$('#hl').classList.remove('hide');$('#lib').classList.remove('hide');lib();sync();
 }
 $('#back').onclick=closeProject;
@@ -229,9 +269,9 @@ function release(box){box._t?.cancel();box.dataset.on='';const c=box.querySelect
 function trackPage(){if(!cont||!P||!pdf)return;const wr=$('#pdfwrap').getBoundingClientRect(),mid=wr.top+wr.height/2;let best=null,bd=1e9;
  document.querySelectorAll('.pgbox[data-on="1"]').forEach(b=>{const r=b.getBoundingClientRect(),d=mid<r.top?r.top-mid:mid>r.bottom?mid-r.bottom:0;if(d<bd){bd=d;best=b}});
  const n=best&&+best.dataset.p;if(n&&n!==page){page=n;P.page=n;rtPick=0;$('#pg').textContent=n+'/'+pdf.numPages;save();rowText()}}
-const scLbl=()=>{$('#sc').textContent=cont?'☰ Scroll ✓':'☰ Scroll'};
+const scLbl=()=>{$('#sc').innerHTML='<span class="ic">☰</span><span class="lb"> Scroll'+(cont?' ✓':'')+'</span>';$('#sc').classList.toggle('on',cont)};
 $('#sc').onclick=()=>{cont=!cont;localStorage.st_cont=cont?'1':'0';scLbl();if(pdf)render()};
-const fitLbl=()=>{$('#fit').textContent=fit==='page'?'⤢ Page':'↔ Width'};
+const fitLbl=()=>{$('#fit').innerHTML=fit==='page'?'<span class="ic">⤢</span><span class="lb"> Page</span>':'<span class="ic">↔</span><span class="lb"> Width</span>'};
 $('#fit').onclick=()=>{fit=fit==='page'?'width':'page';localStorage.st_fit=fit;zoom=1;zset();fitLbl();render();$('#pdfwrap').scrollTo(0,0)};
 const go=n=>{if(n<1||n>pdf.numPages)return;page=n;P.page=n;rtPick=0;save();if(cont){scrollToBox(n);$('#pg').textContent=n+'/'+pdf.numPages}else{render();$('#pdfwrap').scrollTop=0}rowText()};
 $('#pm').onclick=()=>go(page-1);$('#pp').onclick=()=>go(page+1);
@@ -258,15 +298,27 @@ const ov=()=>document.querySelectorAll('.pgbox[data-on="1"]').forEach(ovBox);
 function gPlace(d,g,box){const s=d.style,W=bw(box),H=bh(box);
  if(g.o==='h'){s.left=0;s.right=0;s.top=(g.p-g.t/2)*H+'px';s.height=g.t*H+'px'}
  else{s.top=0;s.bottom=0;s.left=(g.p-g.t/2)*W+'px';s.width=g.t*W+'px'}}
+const AS={raf:0,p:null,fn:null};
+function asStart(e,fn){AS.p={x:e.clientX,y:e.clientY};AS.fn=fn;cancelAnimationFrame(AS.raf);AS.raf=requestAnimationFrame(asTick)}
+function asMove(e){AS.p={x:e.clientX,y:e.clientY}}
+function asStop(){AS.fn=null;cancelAnimationFrame(AS.raf)}
+function asTick(){
+ if(!AS.fn)return;const wr=$('#pdfwrap'),r=wr.getBoundingClientRect(),p=AS.p,m=56,sp=16;
+ const f=(v,lo,hi)=>v<lo+m?-sp*Math.min(1,(lo+m-v)/m):v>hi-m?sp*Math.min(1,(v-(hi-m))/m):0;
+ const dy=f(p.y,r.top,r.bottom),dx=f(p.x,r.left,r.right);
+ if(dx||dy){wr.scrollTop+=dy;wr.scrollLeft+=dx;AS.fn({clientX:p.x,clientY:p.y})}
+ AS.raf=requestAnimationFrame(asTick);
+}
 function gEl(g,box){
  const d=document.createElement('div');d.className='g';const h=g.o==='h';
  d.style.background=g.c+'55';d.style.borderColor=g.c;d.style.borderWidth=h?'2px 0':'0 2px';gPlace(d,g,box);
  const k=document.createElement('div');k.className='gh '+g.o;k.textContent=h?'⇅':'⇄';d.append(k);
  let m=0,sx,sy;
- k.onpointerdown=e=>{k.setPointerCapture(e.pointerId);m=0;sx=e.clientX;sy=e.clientY};
- k.onpointermove=e=>{if(!k.hasPointerCapture(e.pointerId))return;if(!m&&Math.hypot(e.clientX-sx,e.clientY-sy)>5){m=1;snap()}if(!m)return;
-  const r=box.getBoundingClientRect();g.p=clamp(h?(e.clientY-r.top)/bh(box):(e.clientX-r.left)/bw(box));gPlace(d,g,box);ph()};
- k.onpointerup=()=>{if(m)save();else gSheet(g)};
+ const upd=e=>{const r=box.getBoundingClientRect();g.p=clamp(h?(e.clientY-r.top)/bh(box):(e.clientX-r.left)/bw(box));gPlace(d,g,box);ph()};
+ k.onpointerdown=e=>{k.setPointerCapture(e.pointerId);m=0;sx=e.clientX;sy=e.clientY;asStart(e,q=>{if(m)upd(q)})};
+ k.onpointermove=e=>{if(!k.hasPointerCapture(e.pointerId))return;asMove(e);if(!m&&Math.hypot(e.clientX-sx,e.clientY-sy)>5){m=1;snap()}if(!m)return;upd(e)};
+ k.onpointerup=()=>{asStop();if(m)save();else gSheet(g)};
+ k.onpointercancel=()=>asStop();
  return d;
 }
 function cEl(c,box){const d=document.createElement('div');d.className='crop';const s=d.style;
@@ -317,12 +369,13 @@ $('#lst').onclick=()=>{
 // drawing layer per page (highlight drag / note tap / pin-region drag)
 function wireDraw(box){
  const dl=box.querySelector('.draw');let ds=null,pv=null;
- dl.onpointerdown=e=>{const r=box.getBoundingClientRect();ds={x:e.clientX-r.left,y:e.clientY-r.top,r};dl.setPointerCapture(e.pointerId);
-  if(tool==='hl'||tool==='crop'||tool==='chart'){pv=document.createElement('div');pv.className='a '+(tool==='hl'?'hl':'cropprev');if(tool==='hl')pv.style.background=col+'66';pv.style.pointerEvents='none';box.querySelector('.ann').append(pv)}};
- dl.onpointermove=e=>{if(!ds||!pv)return;const x=e.clientX-ds.r.left,y=e.clientY-ds.r.top,s=pv.style;
-  s.left=Math.min(x,ds.x)+'px';s.top=Math.min(y,ds.y)+'px';s.width=Math.abs(x-ds.x)+'px';s.height=Math.abs(y-ds.y)+'px'};
- dl.onpointercancel=()=>{pv?.remove();pv=null;ds=null};
- dl.onpointerup=e=>{if(!ds)return;const x=e.clientX-ds.r.left,y=e.clientY-ds.r.top,W=bw(box),H=bh(box),n=+box.dataset.p,w=Math.abs(x-ds.x),hh=Math.abs(y-ds.y);
+ const cur=e=>{const r=box.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
+ const prev=q=>{if(!ds||!pv)return;const s=pv.style;s.left=Math.min(q.x,ds.x)+'px';s.top=Math.min(q.y,ds.y)+'px';s.width=Math.abs(q.x-ds.x)+'px';s.height=Math.abs(q.y-ds.y)+'px'};
+ dl.onpointerdown=e=>{ds=cur(e);dl.setPointerCapture(e.pointerId);
+  if(tool==='hl'||tool==='crop'||tool==='chart'){pv=document.createElement('div');pv.className='a '+(tool==='hl'?'hl':'cropprev');if(tool==='hl')pv.style.background=col+'66';pv.style.pointerEvents='none';box.querySelector('.ann').append(pv);asStart(e,q=>prev(cur(q)))}};
+ dl.onpointermove=e=>{asMove(e);prev(cur(e))};
+ dl.onpointercancel=()=>{asStop();pv?.remove();pv=null;ds=null};
+ dl.onpointerup=e=>{asStop();if(!ds)return;const c0=cur(e),x=c0.x,y=c0.y,W=bw(box),H=bh(box),n=+box.dataset.p,w=Math.abs(x-ds.x),hh=Math.abs(y-ds.y);
   pv?.remove();pv=null;
   if(tool==='hl'){if(w>8&&hh>4){snap();P.anns.push({id:uid(),k:'hl',page:n,x:Math.min(x,ds.x)/W,y:Math.min(y,ds.y)/H,w:w/W,h:hh/H,c:col,cm:[]});save();ov()}}
   else if(tool==='crop'){if(w>12&&hh>12){snap();P.crops.push({id:uid(),page:n,x:Math.min(x,ds.x)/W,y:Math.min(y,ds.y)/H,w:w/W,h:hh/H,name:'Pin '+(P.crops.length+1)});pinSel=P.crops.length-1;pinKey='';save();setTool('move');ov();pins()}}
@@ -372,12 +425,16 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 const C=()=>P.counters[ci];
 const relayout=()=>{if(pdf&&fit==='page'&&!cont)render()};
 function setDock(s){dockS=s;localStorage.st_dock=s;document.body.classList.toggle('dock-mini',s==='mini');document.body.classList.toggle('dock-pill',s==='pill');$('#dgrab').textContent=s==='full'?'▾':'▴';relayout()}
-function setTools(b){noTools=b;localStorage.st_notools=b?'1':'0';document.body.classList.toggle('notools',b);relayout()}
 $('#dgrab').onclick=()=>setDock(dockS==='full'?'mini':'full');
 $('#dhide').onclick=()=>setDock('pill');
 $('#pill').onclick=()=>setDock('mini');
-$('#fx').onclick=()=>{if(dockS!=='pill'||!noTools){savedDock=dockS==='pill'?'full':dockS;setDock('pill');setTools(true)}else{setDock(savedDock||'full');setTools(false)}};
-setDock(dockS);setTools(noTools);
+let focusOn=false;
+function setFocus(b){focusOn=b;document.body.classList.toggle('focus',b);if(b){savedDock=dockS==='pill'?'full':dockS;setDock('pill')}else setDock(savedDock||'full')}
+$('#fx').onclick=()=>setFocus(!focusOn);$('#fxb').onclick=()=>setFocus(false);
+let layout=localStorage.st_layout||'left';
+function setLayout(l){layout=l;localStorage.st_layout=l;document.body.classList.remove('lay-left','lay-right');if(l!=='classic')document.body.classList.add('lay-'+l);if(pdf)render()}
+$('#zm2').onclick=()=>$('#zm').click();$('#zp2').onclick=()=>$('#zp').click();$('#nb2').onclick=()=>$('#nb').click();
+setDock(dockS);setLayout(layout);
 function ui(){
  $('#chips').innerHTML=P.counters.map((c,i)=>`<button class="chip ${i==ci?'on':''}" data-i="${i}">${esc(c.name)}</button>`).join('')+'<button class="chip" id="nc">+</button>';
  const c=C();$('#val').value=c.value;$('#pill').textContent=c.value;
@@ -495,12 +552,12 @@ function settings(){
  const t=tok(),u=localStorage.st_user;
  sheet('<h3>Sync & backup</h3>'+(t?`<p>Signed in${u?' as <b>'+esc(u)+'</b>':''}. Your patterns, counts, highlights and comments sync automatically.</p><div class="row"><button class="p" id="sn">Sync now</button><button id="so">Sign out</button></div>`
   :'<p>Sign in with Google to sync your patterns, counts, highlights and comments between your phone and PC.</p><div id="gb"></div>')+
-  '<hr><div class="row"><button id="ex">Export backup</button><button id="im">Restore backup</button></div>',el=>{
+  '<hr><p><small>Layout on this device</small></p><div class="row">'+['classic','left','right'].map(l=>'<button data-lay="'+l+'"'+(layout===l?' class="on"':'')+'>'+({classic:'Top & bottom',left:'Side rail · left',right:'Side rail · right'})[l]+'</button>').join('')+'</div><div class="row"><button id="ex">Export backup</button><button id="im">Restore backup</button></div>',el=>{
   const q=s=>el.querySelector(s),on=(s,f)=>{const b=q(s);if(b)b.onclick=f};
   if(!t)gsi(q('#gb'));
   on('#sn',()=>{sync();shut()});
   on('#so',async()=>{await api('logout',{method:'POST'}).catch(()=>{});localStorage.removeItem('st_session');localStorage.removeItem('st_user');sy('');settings()});
-  on('#ex',exportAll);on('#im',()=>$('#rf').click());
+  el.querySelectorAll('[data-lay]').forEach(b=>b.onclick=()=>{setLayout(b.dataset.lay);settings()});on('#ex',exportAll);on('#im',()=>$('#rf').click());
  });
 }
 $('#bk').onclick=settings;$('#bk2').onclick=settings;
@@ -537,7 +594,7 @@ function rowText(){
  el.classList.remove('hide');
  const v=C().value;if(v!==rtV){rtPick=0;rtV=v}
  const set=(h,b,n)=>{$('#rhd').textContent=h;$('#rbody').textContent=b;$('#rnext').textContent=n||''};
- if(!RT.length){set(rtDone?'Row text':'Row text · reading PDF…',rtDone?'No "Row N" or "1st row" instructions found in this PDF\'s text layer. Scanned pages without readable text can\'t be followed.':'');return}
+ if(!RT.length){el.classList.add('hide');return}
  const t=Math.max(1,v),c=cands(t);
  if(!c.length){set('Row '+t,'No matching row text found.');return}
  const k=rtPick%c.length,r=c[k],nx=cands(t+1,r.page)[0];
@@ -545,7 +602,8 @@ function rowText(){
 }
 function cyc(d){const c=cands(Math.max(1,C().value));if(c.length>1){rtPick=(rtPick+d+c.length)%c.length;rowText();const r=c[rtPick%c.length];if(r.page!==page)go(r.page)}}
 $('#rp').onclick=()=>cyc(-1);$('#rn').onclick=()=>cyc(1);
-$('#rtb').onclick=()=>{showRT=!showRT;localStorage.st_rt=showRT?'1':'0';rowText()};
+$('#rtb').onclick=()=>{showRT=!showRT;localStorage.st_rt=showRT?'1':'0';rowText();if(rtDone&&!RT.length)toast('No row text found in this PDF (scanned pages have no readable text).')};
+$('#rowtxt').onclick=e=>{if(!e.target.closest('button'))$('#rowtxt').classList.toggle('open')};
 
 // ---------- free public-domain pattern library ----------
 async function freeLib(filter='all'){
@@ -647,20 +705,22 @@ function chEl(ch,box){
  }
  g+='<rect x="0" y="'+st.rowTop+'" width="'+Cn+'" height="1" fill="'+ch.hl+'" fill-opacity="'+(st.cnt>0?.42:.2)+'" stroke="'+ch.hl+'" stroke-width="2" vector-effect="non-scaling-stroke"'+(st.cnt>0?'':' stroke-dasharray="5 4"')+'/>';
  d.innerHTML='<svg viewBox="0 0 '+Cn+' '+R+'" preserveAspectRatio="none">'+g+'</svg>';
- const pill=document.createElement('div');pill.className='chpill';pill.style.top=((st.rowTop+.5)/R*100)+'%';pill.style[st.side==='R'?'right':'left']='2px';
- pill.textContent=st.side==='R'?'START ◀':'▶ START';d.append(pill);
+ const pill=document.createElement('div');pill.className='chpill';pill.style.top=((st.rowTop+.5)/R*100)+'%';if(st.side==='R'){pill.style.left='100%';pill.style.marginLeft='5px'}else{pill.style.right='100%';pill.style.marginRight='5px'}
+ pill.textContent=st.side==='R'?'◀ START':'START ▶';d.append(pill);
  if(edit)for(const k of ['tl','tr','bl','br','mv']){
   const h=document.createElement('div');h.className='chh';h.dataset.k=k;
   h.style.left=k==='mv'?'50%':k[1]==='l'?'0':'100%';h.style.top=k==='mv'?'50%':k[0]==='t'?'0':'100%';h.textContent=k==='mv'?'✥':'';d.append(h);
   let m=null;
-  h.onpointerdown=e=>{h.setPointerCapture(e.pointerId);const r=box.getBoundingClientRect();m={r,x0:ch.x,y0:ch.y,w0:ch.w,h0:ch.h,sx:(e.clientX-r.left)/bw(box),sy:(e.clientY-r.top)/bh(box),s:false}};
-  h.onpointermove=e=>{if(!m)return;const px=(e.clientX-m.r.left)/bw(box),py=(e.clientY-m.r.top)/bh(box);if(!m.s){snap();m.s=true}
+  const upd=e=>{if(!m)return;const r=box.getBoundingClientRect(),cl=v=>Math.min(1,Math.max(0,v)),px=cl((e.clientX-r.left)/bw(box)),py=cl((e.clientY-r.top)/bh(box));
    const r0=m.x0+m.w0,b0=m.y0+m.h0,mn=.02;
    if(k==='mv'){ch.x=Math.max(0,Math.min(1-m.w0,m.x0+px-m.sx));ch.y=Math.max(0,Math.min(1-m.h0,m.y0+py-m.sy))}
    else{if(k[1]==='l'){ch.x=Math.min(px,r0-mn);ch.w=r0-ch.x}else ch.w=Math.max(mn,px-m.x0);
     if(k[0]==='t'){ch.y=Math.min(py,b0-mn);ch.h=b0-ch.y}else ch.h=Math.max(mn,py-m.y0)}
    chPlace(d,ch,box)};
-  h.onpointerup=()=>{if(m&&m.s)save();m=null};
+  h.onpointerdown=e=>{h.setPointerCapture(e.pointerId);const r=box.getBoundingClientRect();m={x0:ch.x,y0:ch.y,w0:ch.w,h0:ch.h,sx:(e.clientX-r.left)/bw(box),sy:(e.clientY-r.top)/bh(box),s:false};asStart(e,upd)};
+  h.onpointermove=e=>{if(!m)return;asMove(e);if(!m.s){snap();m.s=true}upd(e)};
+  h.onpointerup=()=>{asStop();if(m&&m.s)save();m=null};
+  h.onpointercancel=()=>{asStop();m=null};
  }
  return d;
 }
@@ -692,16 +752,13 @@ function chNorm(ch){
  ch.shade.size=I(ch.shade.size,0,50);ch.shade.gap=I(ch.shade.gap,1,50);ch.shade.offset=I(ch.shade.offset,0,50);
  localStorage.st_chdef=JSON.stringify({cols:ch.cols,rows:ch.rows});
 }
-function chPanel(){
- const el=$('#chedit'),ch=P&&P.charts.find(c=>c.id===editId);
- if(!ch){el.classList.add('hide');return}
- el.classList.remove('hide');
- const sh=ch.shade,pre=sh.size<1?'off':(sh.size===sh.gap&&[1,2,3,5].includes(sh.size)?String(sh.size):'custom');
+function chFormHtml(ch){
+const sh=ch.shade,pre=sh.size<1?'off':(sh.size===sh.gap&&[1,2,3,5].includes(sh.size)?String(sh.size):'custom');
  const o=(v,t,c)=>'<option value="'+v+'"'+(String(c)===String(v)?' selected':'')+'>'+t+'</option>';
  const num=(f,v,mn)=>'<input type="number" inputmode="numeric" data-f="'+f+'" value="'+v+'" min="'+mn+'">';
  const chk=(f,t)=>'<label><input type="checkbox" data-f="'+f+'"'+(ch[f]?' checked':'')+'> '+t+'</label>';
  const sw=(f,cur)=>'<span class="sw" data-sw="'+f+'">'+CHCOLS.map(c=>'<i data-c="'+c+'" class="'+(c===cur?'sel':'')+'" style="background:'+c+'"></i>').join('')+'</span>';
- el.innerHTML='<b>Chart setup</b> <small>Drag the round handles so the grid lines up with the printed cells (pinch to zoom for precision).</small>'+
+ return '<b>Chart setup</b> <small>Drag the round handles so the grid lines up with the printed cells (pinch to zoom for precision).</small>'+
  '<div><label>Columns '+num('cols',ch.cols,1)+'</label><label>Rows '+num('rows',ch.rows,1)+'</label><label>Repeat every '+num('repeat',ch.repeat,1)+' rows</label></div>'+
  '<div><label>Reading <select data-f="mode">'+o('flat','Flat: alternates each row',ch.mode)+o('flat-same','Flat: same side every row',ch.mode)+o('round','In the round: always right',ch.mode)+'</select></label>'+
  '<label>Row 1 starts at <select data-f="firstSide">'+o('R','Right',ch.firstSide)+o('L','Left',ch.firstSide)+'</select></label>'+
@@ -712,20 +769,36 @@ function chPanel(){
  '<div>'+chk('grid','Show gridlines')+chk('dim','Dim finished rows')+chk('follow','Scroll to follow')+chk('restart','Restart start side each repeat')+'<label>Heavy lines every '+num('heavy',ch.heavy,0)+'</label></div>'+
  '<div><label>Row highlight '+sw('hl',ch.hl)+'</label>'+(P.counters.length>1?'<label>Driven by <select data-f="counter">'+P.counters.map(c=>o(c.id,esc(c.name),ch.counter)).join('')+'</select></label>':'')+'</div>'+
  '<div class="row"><button class="p" id="chdone">Done</button><button id="chdel">Delete chart</button></div>';
- el.onchange=e=>{
+}
+function chBind(el,ch,again,afterDelete){
+ const sb=el.querySelector('.sb')||el,sh=ch.shade;
+ sb.onchange=e=>{
   const t=e.target;if(!(t instanceof HTMLElement))return;
   if(t.id==='shp'){snap();const v=t.value;if(v==='off')sh.size=0;else if(v==='custom'){sh.size=sh.size||1;if(sh.size===sh.gap)sh.gap=sh.size+1}else sh.size=sh.gap=+v}
   else if(t.dataset.f){snap();const f=t.dataset.f.split('.'),tgt=f.length>1?ch[f[0]]:ch,k=f[f.length-1];
    tgt[k]=t.type==='checkbox'?t.checked:(k==='counter'?+t.value:(t.type==='number'?t.value:t.value))}
   else return;
-  chNorm(ch);save();ov();chbar();chPanel();
+  chNorm(ch);save();ov();chbar();chPanel();again();
  };
- el.onclick=e=>{
+ sb.onclick=e=>{
   const i=e.target.closest('[data-c]');
-  if(i){snap();const f=i.parentElement.dataset.sw;if(f==='hl')ch.hl=i.dataset.c;else ch.shade.color=i.dataset.c;save();ov();chPanel();return}
-  if(e.target.id==='chdone'){editId=null;save();ov();chPanel();chbar()}
-  if(e.target.id==='chdel'&&confirm('Delete this chart?')){snap();P.charts=P.charts.filter(c=>c!==ch);editId=null;chSel=0;save();ov();chbar()}
+  if(i){snap();const f=i.parentElement.dataset.sw;if(f==='hl')ch.hl=i.dataset.c;else ch.shade.color=i.dataset.c;save();ov();chPanel();again();return}
+  if(e.target.id==='chdone'){shut()}
+  if(e.target.id==='chdel'&&confirm('Delete this chart?')){snap();P.charts=P.charts.filter(c=>c!==ch);editId=null;chSel=0;save();ov();chbar();chPanel();shut()}
  };
+}
+function chSheet(ch){sheet(chFormHtml(ch),el=>chBind(el,ch,()=>chSheet(ch)))}
+function chPanel(){
+ const el=$('#chedit'),ch=P&&P.charts.find(c=>c.id===editId);
+ if(!ch){el.classList.add('hide');return}
+ el.classList.remove('hide');
+ const st=(f,l)=>'<span class="stp"><button data-st="'+f+'" data-d="-1">−</button><span>'+l+' '+ch[f]+'</span><button data-st="'+f+'" data-d="1">+</button></span>';
+ el.innerHTML='<b>Chart</b> '+st('cols','Cols')+st('rows','Rows')+'<span class="row"><button class="p" id="chdone">Done</button><button id="chmore">More…</button></span><div><small>Drag the round handles until the grid matches the printed cells.</small></div>';
+ el.onchange=null;
+ el.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.st){snap();ch[b.dataset.st]+=+b.dataset.d;chNorm(ch);save();ov();chbar();chPanel()}
+  else if(b.id==='chdone'){editId=null;save();ov();chPanel();chbar()}
+  else if(b.id==='chmore')chSheet(ch)};
 }
 $('#chchips').onclick=e=>{const b=e.target.closest('[data-i]');if(b){chSel=+b.dataset.i;chbar();ov()}};
 $('#chpick').onclick=()=>{if(!P.charts.length)return;setTool('pick');toast('Tap the chart row you are on.')};

@@ -27,3 +27,6 @@ Imports are for your own purchased patterns, for personal use. Don't share downl
 
 ## Chart tracking (v6)
 Toolbar "Chart": drag a box over the chart image, set columns/rows, drag the round handles until the grid matches the printed cells, then count: each + highlights the next row, shows which side to start from (alternating for flat knitting, always right in the round), wraps at the repeat length, shades columns (every other, 2/2, 5/5 or custom), and can scroll to follow. "👆 Row" sets your row by tapping the chart.
+
+## Layout options (v7)
+Settings (⋯) → Layout on this device: top & bottom (classic), or a side rail on the left or right. In the side layouts the toolbar is a slim icon rail and the panels (chart status, row text, pinned regions, notes, counter) float as small cards on the opposite side, so the PDF keeps the full height. The counter collapses to a count bubble. ⛶ hides everything except the bubble; a small ⛶ button restores it. Chart setup is a small card (columns/rows and Done); "More…" opens the full options. Dragging a handle, guide or highlight near the edge of the PDF auto-scrolls it.
